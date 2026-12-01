@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel PSS / Carga Programada</title>
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2733;--mut:#66788a;--bd:#d9e0e7;--g:#1e9e57;--gb:#e3f6ec;--y:#d99a00;--yb:#fff4d1;--r:#d63b3b;--rb:#fde3e3;--d:#5b6b7b;--db:#e8ecf0;--ac:#0b5ea8}
-@media(prefers-color-scheme:dark){:root{--bg:#10171e;--card:#18222c;--tx:#e6edf3;--mut:#94a6b8;--bd:#2a3a49;--gb:#143525;--yb:#3b3110;--rb:#40191b;--db:#222d38;--ac:#5aa9ec;--g:#3ec97e;--y:#f0b429;--r:#ef6b6b;--d:#8fa1b3}}
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2733;--mut:#66788a;--bd:#d9e0e7;--g:#1e9e57;--gb:#e3f6ec;--y:#d99a00;--yb:#fff4d1;--r:#d63b3b;--rb:#fde3e3;--d:#5b6b7b;--db:#e8ecf0;--x:#7b3fb0;--xb:#efe4fa;--ac:#0b5ea8}
+@media(prefers-color-scheme:dark){:root{--bg:#10171e;--card:#18222c;--tx:#e6edf3;--mut:#94a6b8;--bd:#2a3a49;--gb:#143525;--yb:#3b3110;--rb:#40191b;--db:#222d38;--ac:#5aa9ec;--g:#3ec97e;--y:#f0b429;--r:#ef6b6b;--d:#8fa1b3;--x:#b98ae8;--xb:#2f2140}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif}
 header{padding:12px 16px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
@@ -25,8 +25,8 @@ main{padding:14px 16px}
 .mut{color:var(--mut)}
 .small{font-size:12px}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
-.g{background:var(--gb);color:var(--g)}.y{background:var(--yb);color:var(--y)}.r{background:var(--rb);color:var(--r)}.d{background:var(--db);color:var(--d)}
-.bl-g{border-left:5px solid var(--g)}.bl-y{border-left:5px solid var(--y)}.bl-r{border-left:5px solid var(--r)}.bl-d{border-left:5px solid var(--d)}
+.g{background:var(--gb);color:var(--g)}.y{background:var(--yb);color:var(--y)}.r{background:var(--rb);color:var(--r)}.d{background:var(--db);color:var(--d)}.x{background:var(--xb);color:var(--x)}
+.bl-g{border-left:5px solid var(--g)}.bl-y{border-left:5px solid var(--y)}.bl-r{border-left:5px solid var(--r)}.bl-d{border-left:5px solid var(--d)}.bl-x{border-left:5px solid var(--x)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;cursor:pointer}
 .card:hover{border-color:var(--ac)}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
@@ -175,7 +175,7 @@ legend{font-size:12px;font-weight:600;padding:0 6px}
       <div class="hist" id="hist"></div>
     </fieldset>
     <label>Etapa</label>
-    <select id="f-stage"></select>
+    <select id="f-stage"></select><div id="canc-box" style="display:none"><label>Motivo do cancelamento (obrigatório)</label><textarea id="f-canc" rows="2"></textarea></div>
     <label>Observação</label>
     <textarea id="f-obs" rows="3"></textarea>
     <div class="row" style="margin-top:14px">
@@ -196,7 +196,7 @@ const BOATS=["AH Giorgio P.","AH Liguria","AH Valletta","AH Varazze","Austral Ab
 const TRANSP=["APOIO NORDESTE","BIG LOG","ELOIM","FAGE","FELKA","FWM","GOD EXPRESS","LOQUEN","LRS","PACIFIC LOG","RIKER TRANSPORTES","SER LOG","SHJ COMERCIAL OFFSHORE","SILVA AMARAL"];
 const STAGES=["Em separação / Aguardando listagem de materiais para emissão de NF","Em processo de emissão de NF","NF emitida","Coleta realizada","Concluído / Entrega realizada"];
 const SHORT=["Separação / aguard. listagem","Emissão de NF","NF emitida","Coleta realizada","Concluído / Entrega realizada"];
-const COL=3, LAST=STAGES.length-1;
+STAGES.push("Programação cancelada");SHORT.push("Programação cancelada");const COL=3, LAST=4, CANC=5;const colOf=x=>x.stage==CANC?LAST:x.stage;
 const KEY="pss-painel-v1";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -225,7 +225,7 @@ const dur=ms=>{const m=Math.round(Math.abs(ms)/60000),d=Math.floor(m/1440),h=Mat
 const fmtD=fmt;
 const ref=it=>it.coleta?new Date(it.coleta):null;
 function st(it){
-  if(it.stage==LAST)return{k:"d",label:"Concluído",diff:0};
+  if(it.stage==CANC)return{k:"x",label:"Cancelado",diff:null};if(it.stage==LAST)return{k:"d",label:"Concluído",diff:0};
   if(it.stage==COL)return{k:"g",label:"Coleta realizada",diff:null};
   const r=ref(it);
   if(!r)return{k:"d",label:"Sem data de coleta",diff:null};
@@ -239,14 +239,14 @@ const shown=()=>sorted(fitems());
 const pill=it=>{const s=st(it);return `<span class="pill ${s.k}">${s.label}</span>`};
 const reprog=it=>it.atrasos&&it.atrasos.length?`<div class="small" style="color:var(--r)">⏱ ${it.atrasos.length} reprogramação(ões) de atracação</div>`:"";
 const times=it=>`<div class="small mut">🚚 ${esc(it.transp)||"sem transportadora"}</div><div class="small mut">📍 ${esc(it.local)||"sem local de entrega"}</div><div class="small mut">Coleta: <b style="color:var(--tx)">${fmtD(it.coleta)}</b> · Atrac. prev.: ${fmt(it.prev)} · conf.: ${fmt(it.conf)}</div>${reprog(it)}`;
-const obs=it=>it.obs?`<div class="small mut" style="margin-top:4px">📝 ${esc(it.obs)}</div>`:"";
-const mini=it=>`<div class="card bl-${st(it).k}" data-id="${it.id}"><b>${esc(it.boat)}</b>${times(it)}<div style="margin-top:4px">${pill(it)}</div>${obs(it)}</div>`;
+const obs0=it=>it.obs?`<div class="small mut" style="margin-top:4px">📝 ${esc(it.obs)}</div>`:"";
+const obs=it=>(it.stage==CANC?`<div class="small" style="margin-top:4px;color:var(--x)">🚫 Motivo: ${esc(it.mcanc)||"(não informado)"}</div>`:"")+obs0(it);const mini=it=>`<div class="card bl-${st(it).k}" data-id="${it.id}"><b>${esc(it.boat)}</b>${times(it)}<div style="margin-top:4px">${pill(it)}</div>${obs(it)}</div>`;
 
 const VIEWS=[
-["1 · Kanban por etapa",L=>`<div class="kan">${STAGES.map((s,i)=>`<div class="col"><h3>${SHORT[i]} (${L.filter(x=>x.stage==i).length})</h3>${L.filter(x=>x.stage==i).map(mini).join("")}</div>`).join("")}</div>`],
+["1 · Kanban por etapa",L=>`<div class="kan">${STAGES.slice(0,5).map((s,i)=>`<div class="col"><h3>${SHORT[i]} (${L.filter(x=>colOf(x)==i).length})</h3>${L.filter(x=>colOf(x)==i).map(mini).join("")}</div>`).join("")}</div>`],
 ["2 · Cards com progresso",L=>`<div class="grid">${L.map(it=>`<div class="card bl-${st(it).k}" data-id="${it.id}"><div class="row"><b>${esc(it.boat)}</b><span class="sp"></span>${pill(it)}</div>${times(it)}<div class="small" style="margin-top:6px">${SHORT[it.stage]}</div><div class="bar"><i class="f-${st(it).k}" style="width:${(it.stage+1)/STAGES.length*100}%"></i></div>${obs(it)}</div>`).join("")}</div>`],
 ["3 · Resumo gerencial (KPIs)",L=>{
-  const c={g:0,y:0,r:0,d:0};L.forEach(i=>c[st(i).k]++);
+  const c={g:0,y:0,r:0,d:0,x:0};L.forEach(i=>c[st(i).k]++);
   const crit=L.filter(i=>["r","y"].includes(st(i).k));
   return `<div class="kpi"><div class="g"><b>${c.g}</b>no prazo / coletado</div><div class="y"><b>${c.y}</b>atenção</div><div class="r"><b>${c.r}</b>atrasado</div><div class="d"><b>${c.d}</b>concluído / s. data</div></div>
   <h3>Por etapa</h3><div class="kpi">${STAGES.map((s,i)=>`<div class="d"><b>${L.filter(x=>x.stage==i).length}</b>${SHORT[i]}</div>`).join("")}</div>
@@ -255,7 +255,7 @@ const VIEWS=[
 ["5 · Contagem regressiva",L=>`<div class="grid">${L.filter(i=>i.stage<COL).map(it=>{const s=st(it);return `<div class="card bl-${s.k}" data-id="${it.id}"><b>${esc(it.boat)}</b><div class="cd-big" style="color:var(--${s.k})">${s.diff==null?"—":(s.diff<0?"−":"")+dur(s.diff)}</div><div class="small mut">coleta em ${fmtD(it.coleta)} · 🚚 ${esc(it.transp)||"—"}</div><div class="small" style="margin-top:4px">${SHORT[it.stage]}</div>${obs(it)}</div>`}).join("")}</div>`],
 ["6 · Frota (53 barcos)",L=>{
   const by={};L.forEach(i=>(by[i.boat]=by[i.boat]||[]).push(i));
-  const rank={r:3,y:2,g:1,d:0};
+  const rank={r:3,y:2,g:1,d:0,x:0};
   return `<div class="fleet">${BOATS.map(b=>{const a=(by[b]||[]).filter(i=>i.stage<LAST);const all=by[b]||[];
     if(!all.length)return `<div class="tile"><b>${esc(b)}</b>sem lançamento</div>`;
     const it=sorted(a.length?a:all).sort((x,y)=>rank[st(y).k]-rank[st(x).k])[0],s=st(it);
@@ -402,7 +402,7 @@ function renderFbar(){
   $("#fbar").innerHTML=ks.length?`<b>Filtros ativos:</b> ${ks.map(k=>`${FIELDS[k].t}: <b>${esc(sumText(k))}</b>`).join(" · ")} — ${fitems().length} de ${items.length} lançamentos <a class="lim" data-fclear style="cursor:pointer">Limpar</a>`:"";
   $("#fbtn").innerHTML="🔍 Filtro"+(ks.length?` <span class="pill r">${ks.length}</span>`:"");
 }
-function analise(){const L=fitems();const hr=`<hr style="margin:26px 0;border:0;border-top:1px solid var(--bd)">`;return perfHtml(L)+hr+`<h3 style="margin-top:0">⏱ Atrasos de atracação</h3>`+atrasosHtml(L)+hr+cmpHtml(L)}
+function cancHtml(L){const C=L.filter(i=>i.stage==CANC);const h=`<h3 style="margin-top:0">🚫 Programações canceladas</h3>`;if(!C.length)return h+`<div class="empty">Nenhuma programação cancelada. Quando um lançamento for salvo como “Programação cancelada”, ele entra aqui com o motivo.</div>`;const by=new Map();C.forEach(i=>{const raw=normM(i.mcanc)||"(sem motivo)",k=raw.toLowerCase();let o=by.get(k);if(!o){o={nome:raw,n:0,boats:new Map()};by.set(k,o)}o.n++;o.boats.set(i.boat,(o.boats.get(i.boat)||0)+1)});const rows=[...by.values()].sort((a,b)=>b.n-a.n),mx=Math.max(...rows.map(r=>r.n));const log=[...C].sort((a,b)=>(ref(b)||0)-(ref(a)||0));return h+`<div class="kpi"><div class="d"><b>${C.length}</b>canceladas</div><div class="d"><b>${rows.length}</b>motivos distintos</div></div><h3>Por motivo</h3><div style="overflow-x:auto"><table><tr><th>#</th><th>Motivo</th><th>Qtde</th><th>Barcos</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.nome)}</b><div class="bar"><i class="f-r" style="width:${r.n/mx*100}%"></i></div></td><td><b>${r.n}</b></td><td class="small">${[...r.boats.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${esc(k)} (${v})`).join("<br>")}</td></tr>`).join("")}</table></div><h3>Histórico de cancelamentos</h3><div style="overflow-x:auto"><table><tr><th>Barco</th><th>Transportadora</th><th>Coleta prevista</th><th>Motivo</th></tr>${log.map(i=>`<tr data-id="${i.id}"><td><b>${esc(i.boat)}</b></td><td>${esc(i.transp)||"—"}</td><td>${fmt(i.coleta)}</td><td>${esc(i.mcanc)||"(sem motivo)"}</td></tr>`).join("")}</table></div>`}function analise(){const L=fitems();const hr=`<hr style="margin:26px 0;border:0;border-top:1px solid var(--bd)">`;return perfHtml(L)+hr+`<h3 style="margin-top:0">⏱ Atrasos de atracação</h3>`+atrasosHtml(L)+hr+cancHtml(L)+hr+cmpHtml(L)}
 function atrasosHtml(L){
   const ev=events(L);
   if(!ev.length)return `<div class="empty"><b>Nenhum atraso registrado ainda.</b><br>Quando um barco avisar um horário de atracação e não atracar, abra o lançamento, preencha “Atraso / reprogramação da atracação” (novo horário + motivo) e salve. Cada registro entra aqui.</div>`;
@@ -434,7 +434,7 @@ function openForm(id){
   editing=id?items.find(i=>i.id==id):null;
   $("#dt").textContent=editing?"Editar lançamento":"Novo lançamento";
   $("#f-boat").value=editing?.boat||"";$("#f-transp").value=editing?.transp||"";$("#f-local").value=editing?.local||"";$("#f-coleta").value=editing?.coleta||"";$("#f-prev").value=editing?.prev||"";$("#f-conf").value=editing?.conf||"";$("#f-real").value=editing?.real||"";$("#f-nf").value=editing?.nfEm||"";$("#f-colr").value=editing?.coletaReal||"";
-  $("#f-stage").value=editing?.stage??0;$("#f-obs").value=editing?.obs||"";
+  $("#f-stage").value=editing?.stage??0;$("#f-canc").value=editing?.mcanc||"";togCanc();$("#f-obs").value=editing?.obs||"";
   $("#f-novo").value="";$("#f-motivo").value="";
   draftAt=[...(editing?.atrasos||[])];renderHist();
   $("#motivos").innerHTML=[...new Set(events().map(e=>normM(e.motivo)).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join("");
@@ -442,7 +442,7 @@ function openForm(id){
   $("#dlg").showModal();
 }
 $("#frm").addEventListener("submit",e=>{
-  const boat=$("#f-boat").value.trim();if(!boat){e.preventDefault();return}
+  const boat=$("#f-boat").value.trim();if(!boat){e.preventDefault();return}if(+$("#f-stage").value==CANC&&!$("#f-canc").value.trim()){e.preventDefault();alert("Informe o motivo do cancelamento para salvar como Programação cancelada.");return}
   let prev=$("#f-prev").value;
   const novo=$("#f-novo").value,motivo=normM($("#f-motivo").value);
   if(novo||motivo){
@@ -452,12 +452,12 @@ $("#frm").addEventListener("submit",e=>{
     prev=novo;
   }
   stampForm();
-  const o={boat,transp:$("#f-transp").value.trim(),local:$("#f-local").value.trim(),coleta:$("#f-coleta").value,prev,conf:$("#f-conf").value,real:$("#f-real").value,nfEm:$("#f-nf").value,coletaReal:$("#f-colr").value,stage:+$("#f-stage").value,obs:$("#f-obs").value.trim(),atrasos:draftAt};
+  const o={boat,transp:$("#f-transp").value.trim(),local:$("#f-local").value.trim(),coleta:$("#f-coleta").value,prev,conf:$("#f-conf").value,real:$("#f-real").value,nfEm:$("#f-nf").value,coletaReal:$("#f-colr").value,stage:+$("#f-stage").value,mcanc:+$("#f-stage").value==CANC?$("#f-canc").value.trim():"",obs:$("#f-obs").value.trim(),atrasos:draftAt};
   if(editing){const cur=items.find(i=>String(i.id)==String(editing.id));if(cur)Object.assign(cur,o);else items.push({...editing,...o})}
   else items.push({id:Date.now()+Math.random().toString(36).slice(2,6),...o});
   save();render();
 });
-$("#f-cancel").onclick=()=>$("#dlg").close();
+function togCanc(){$("#canc-box").style.display=+$("#f-stage").value==CANC?"":"none"}$("#f-stage").addEventListener("change",togCanc);$("#f-cancel").onclick=()=>$("#dlg").close();
 $("#f-del").onclick=()=>{if(editing&&confirm("Excluir este lançamento (e os atrasos registrados nele)?")){const eid=String(editing.id);items=items.filter(i=>String(i.id)!=eid);save();$("#dlg").close();render()}};
 $("#novo").onclick=()=>openForm();
 document.addEventListener("click",e=>{
@@ -656,7 +656,7 @@ if(CLOUD){gate(true);cloudStart()}
     const keys=days.map(ymd);
     const g=new Map(keys.map(k=>[k,[]]));
     let fora=0,sem=0;
-    sorted(items).forEach(it=>{const r=ref(it);
+    sorted(items).forEach(it=>{if(it.stage==CANC)return;const r=ref(it);
       if(!r){if(it.stage<COL)sem++;return}
       const k=ymd(r);
       if(g.has(k))g.get(k).push(it);else if(it.stage<COL&&k>keys[4])fora++;
