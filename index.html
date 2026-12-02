@@ -253,7 +253,7 @@ const VIEWS=[
   <h3>Exigem ação agora</h3><div class="grid">${crit.map(mini).join("")||'<div class="empty">Nada crítico.</div>'}</div>`}],
 ["4 · Esteira por barco (etapas)",L=>L.map(it=>`<div class="sw" data-id="${it.id}"><div><b>${esc(it.boat)}</b><div class="small mut">🚚 ${esc(it.transp)||"—"}<br>Coleta: ${fmtD(it.coleta)}</div></div><div><div class="stp">${STAGES.map((_,i)=>`${i?'<em></em>':''}<span class="${i<it.stage?'dn':i==it.stage?(it.stage==LAST?'dn':'cu'):''}"></span>`).join("")}</div><div class="stl">${SHORT.map(s=>`<span>${s}</span>`).join("")}</div></div><div style="text-align:right">${pill(it)}</div></div>`).join("")],
 ["5 · Contagem regressiva",L=>`<div class="grid">${L.filter(i=>i.stage<COL).map(it=>{const s=st(it);return `<div class="card bl-${s.k}" data-id="${it.id}"><b>${esc(it.boat)}</b><div class="cd-big" style="color:var(--${s.k})">${s.diff==null?"—":(s.diff<0?"−":"")+dur(s.diff)}</div><div class="small mut">coleta em ${fmtD(it.coleta)} · 🚚 ${esc(it.transp)||"—"}</div><div class="small" style="margin-top:4px">${SHORT[it.stage]}</div>${obs(it)}</div>`}).join("")}</div>`],
-["6 · Frota (53 barcos)",L=>{
+["6 · Frota (54 barcos)",L=>{
   const by={};L.forEach(i=>(by[i.boat]=by[i.boat]||[]).push(i));
   const rank={r:3,y:2,g:1,d:0,x:0};
   return `<div class="fleet">${BOATS.map(b=>{const a=(by[b]||[]).filter(i=>i.stage<LAST);const all=by[b]||[];
