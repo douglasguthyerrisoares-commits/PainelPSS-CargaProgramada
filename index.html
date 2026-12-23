@@ -738,5 +738,40 @@ if(CLOUD){gate(true);cloudStart()}
 /* Logo maior no Modo TV */
 (function(){const s=document.createElement("style");s.textContent='#tvw .wt{line-height:100px!important;min-height:100px}#tvw .wt img.tvlogo{height:100px!important;left:6px!important}#tvw .wt img.tvlogo{clip-path:inset(0 0 36% 0)}#tvw .wt .tvcbo{position:absolute;left:166px;top:30px;line-height:44px;font-size:27px;font-weight:400;color:#004a64;white-space:nowrap;font-family:"Segoe UI",system-ui,Arial,sans-serif;}#tvw .wt .tvcbo i{display:inline-block;width:2px;height:28px;background:#FC8F01;margin-right:10px;vertical-align:middle}#tvw .wt .tvtag{position:absolute;left:62px;top:76px;line-height:18px;font-size:11px;font-weight:600;color:#004a64;white-space:nowrap;font-family:"Segoe UI",system-ui,Arial,sans-serif;}#tvw .wt .tvtag b{font-weight:800}';document.head.appendChild(s)})();
 </script>
+<script>
+/* Modo TV: dia com muitas coletas se divide em mais colunas, para nenhum barco ficar cortado */
+(function(){
+  const box=document.getElementById("tvw"); if(!box)return;
+  const s=document.createElement("style");
+  s.textContent='#tvw .wl{display:grid;column-gap:8px;grid-auto-flow:column;align-items:start}#tvw .wl .wc{min-width:0}#tvw .wd h3{text-align:center}';
+  document.head.appendChild(s);
+  function fit(){
+    if(box.classList.contains("mob"))return;
+    const gr=box.querySelector(".wg"); if(!gr)return;
+    const dias=[...gr.querySelectorAll(".wd")].map(d=>{
+      let l=d.querySelector(".wl");
+      if(!l){l=document.createElement("div");l.className="wl";l.append(...d.querySelectorAll(".wc"));d.appendChild(l)}
+      return {d:d,l:l,c:[...l.children]}});
+    const cards=[...gr.querySelectorAll(".wc")];
+    const tenta=(fs,max)=>{
+      gr.style.fontSize=fs+"px";
+      const cols=dias.map(x=>Math.max(1,Math.ceil(x.c.length/max)));
+      gr.style.gridTemplateColumns=cols.map(n=>"minmax(0,"+n+"fr)").join(" ");
+      dias.forEach((x,i)=>{x.l.style.gridTemplateColumns="repeat("+cols[i]+",minmax(0,1fr))";x.l.style.gridTemplateRows="repeat("+Math.max(1,Math.ceil(x.c.length/cols[i]))+",auto)"});
+      cards.forEach(c=>c.style.height="");
+      const h=Math.max(0,...cards.map(c=>c.offsetHeight));
+      cards.forEach(c=>c.style.height=h+"px");
+      return gr.clientWidth/cols.reduce((a,b)=>a+b,0)>=11*fs&&gr.scrollHeight<=gr.clientHeight+1&&gr.scrollWidth<=gr.clientWidth+1;
+    };
+    const maior=Math.max(1,...dias.map(x=>x.c.length));
+    for(let fs=34;fs>=8;fs--)
+      for(let max=maior;max>=1;max--)
+        if(tenta(fs,max))return;
+    for(let max=maior;max>=1;max--){tenta(8,max);if(gr.scrollHeight<=gr.clientHeight+1)return}
+  }
+  new MutationObserver(fit).observe(box,{childList:true});
+  fit();
+})();
+</script>
 </body>
 </html>
